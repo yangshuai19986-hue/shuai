@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 · GPT-Image-2 Pro</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a28;--border:#2a2a3e;--text:#e8e8f0;--text2:#8888a0;--accent:#6c5ce7;--accent2:#a29bfe;--green:#00b894;--red:#ff6b6b;--radius:10px;--radius-sm:6px;--font:'Segoe UI',system-ui,sans-serif}
+  html{font-size:14px}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);padding:20px}
+  h1{font-size:1.2rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .card h2{font-size:.95rem;margin-bottom:10px;color:var(--accent2)}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}
+  th{color:var(--text2);font-weight:600;font-size:.75rem;text-transform:uppercase}
+  td{color:var(--text)}
+  tr:hover td{background:rgba(255,255,255,.03)}
+  .badge{padding:2px 8px;border-radius:12px;font-size:.72rem}
+  .badge.admin{background:rgba(108,92,231,.2);color:var(--accent2)}
+  .badge.user{background:rgba(0,184,148,.12);color:var(--green)}
+  .btn{padding:6px 12px;border:none;border-radius:var(--radius-sm);font-size:.78rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--font)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{opacity:.85}
+  .btn-danger{background:var(--red);color:#fff}
+  .btn-sm{padding:4px 8px;font-size:.72rem}
+  .input{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 9px;color:var(--text);font-size:.8rem;outline:none;font-family:var(--font)}
+  .input:focus{border-color:var(--accent)}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+  .stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
+  .stat-card .num{font-size:1.4rem;font-weight:700;color:var(--accent2)}
+  .stat-card .label{font-size:.72rem;color:var(--text2);margin-top:2px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--green);color:#fff;padding:10px 20px;border-radius:8px;font-size:.85rem;opacity:0;transition:all .35s;z-index:999}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.error{background:var(--red)}
+  .config-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .config-row label{min-width:100px;font-size:.8rem;color:var(--text2)}
+  .config-row .input{flex:1}
+  .config-row .btn{flex-shrink:0}
+  .tab-bar{display:flex;gap:0;margin-bottom:14px;border-bottom:1px solid var(--border)}
+  .tab-bar .tab{padding:8px 16px;font-size:.8rem;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+  .tab-bar .tab:hover{color:var(--text2)}
+  .tab-bar .tab.active{color:var(--accent2);border-color:var(--accent2)}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+  @media(max-width:600px){body{padding:10px}.stat-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<h1>⚙️ GPT-Image-2 Pro · 管理后台</h1>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('stats')">概览</div>
+  <div class="tab" onclick="switchTab('users')">用户管理</div>
+  <div class="tab" onclick="switchTab('config')">系统配置</div>
+</div>
+
+<div class="tab-content active" id="tabStats">
+  <div class="stat-grid" id="statsGrid"></div>
+</div>
+
+<div class="tab-content" id="tabUsers">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">用户列表</h2>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input class="input" id="targetUser" placeholder="用户ID" style="width:80px">
+        <input class="input" id="creditAmount" placeholder="数量" type="number" style="width:70px">
+        <button class="btn btn-primary btn-sm" onclick="addCredits()">充值</button>
+      </div>
+    </div>
+    <table><thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>积分</th><th>注册时间</th><th>操作</th></tr></thead><tbody id="usersTable"></tbody></table>
+  </div>
+</div>
+
+<div class="tab-content" id="tabConfig">
+  <div class="card">
+    <h2>系统参数</h2>
+    <div class="config-row"><label>API 地址</label><input class="input" id="cfgApiUrl"><button class="btn btn-primary btn-sm" onclick="saveConfig('api_base_url')">保存</button></div>
+    <div class="config-row"><label>API Token</label><input class="input" id="cfgApiToken" type="password" placeholder="留空不修改"><button class="btn btn-primary btn-sm" onclick="saveConfig('api_token')">保存</button></div>
+    <div class="config-row"><label>注册赠送积分</label><input class="input" id="cfgRegisterBonus"><button class="btn btn-primary btn-sm" onclick="saveConfig('register_bonus')">保存</button></div>
+    <div class="config-row"><label>每次消耗积分</label><input class="input" id="cfgGenCost"><button class="btn btn-primary btn-sm" onclick="saveConfig('generation_cost')">保存</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = window.location.origin.includes('localhost')||window.location.origin.includes('127.0.0.1')
+  ? 'http://localhost:3000' : window.location.origin;
+let token = localStorage.getItem('gpt_token') || '';
+
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (err ? ' error' : '');
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-bar .tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelector('.tab-bar .tab[onclick*="' + name + '"]').classList.add('active');
+  document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  if (name === 'stats') loadStats();
+  if (name === 'users') loadUsers();
+  if (name === 'config') loadConfig();
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', ...opts.headers },
+    ...opts,
+  });
+  const data = await res.json();
+  if (!res.ok) { toast(data.error || '请求失败', true); throw new Error(data.error); }
+  return data;
+}
+
+async function loadStats() {
+  try {
+    const data = await api('/api/admin/stats');
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card"><div class="num">${data.totalUsers}</div><div class="label">总用户</div></div>
+      <div class="stat-card"><div class="num">${data.totalGenerations}</div><div class="label">总生成次数</div></div>
+      <div class="stat-card"><div class="num">$${Number(data.totalApiCost).toFixed(4)}</div><div class="label">总 API 费用</div></div>
+      <div class="stat-card"><div class="num">${data.totalCreditsIssued}</div><div class="label">总发放积分</div></div>
+    `;
+  } catch(e) {}
+}
+
+async function loadUsers() {
+  try {
+    const data = await api('/api/admin/users');
+    document.getElementById('usersTable').innerHTML = data.users.map(u => `
+      <tr>
+        <td>${u.id}</td>
+        <td>${u.username}</td>
+        <td><span class="badge ${u.role}">${u.role}</span></td>
+        <td>${u.credits}</td>
+        <td style="font-size:.75rem;color:var(--text2)">${u.created_at}</td>
+        <td><button class="btn btn-primary btn-sm" onclick="document.getElementById('targetUser').value=${u.id};document.getElementById('creditAmount').value=100">快速充值</button></td>
+      </tr>
+    `).join('');
+  } catch(e) {}
+}
+
+async function addCredits() {
+  const userId = parseInt(document.getElementById('targetUser').value);
+  const amount = parseInt(document.getElementById('creditAmount').value);
+  if (!userId || !amount) { toast('请填写用户ID和数量', true); return; }
+  try {
+    const data = await api('/api/admin/add-credits', {
+      method: 'POST',
+      body: JSON.stringify({ userId, amount, remark: '管理员手动充值' }),
+    });
+    toast(data.message, false);
+    loadUsers();
+  } catch(e) {}
+}
+
+async function loadConfig() {
+  try {
+    const data = await api('/api/admin/config');
+    document.getElementById('cfgApiUrl').value = data.api_base_url;
+    document.getElementById('cfgRegisterBonus').value = data.register_bonus;
+    document.getElementById('cfgGenCost').value = data.generation_cost;
+  } catch(e) {}
+}
+
+async function saveConfig(key) {
+  const map = { api_base_url: 'cfgApiUrl', api_token: 'cfgApiToken', register_bonus: 'cfgRegisterBonus', generation_cost: 'cfgGenCost' };
+  const value = document.getElementById(map[key]).value;
+  if (!value && key !== 'api_token') { toast('请输入值', true); return; }
+  try {
+    await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ key, value }) });
+    toast('已更新', false);
+  } catch(e) {}
+}
+
+(async function() {
+  if (!token) {
+    document.body.innerHTML = '<div style="text-align:center;padding:60px"><h2>请先登录</h2><p style="margin:10px 0;color:var(--text2)">使用管理员账号登录主页面后，再打开此页面</p><button class="btn btn-primary" onclick="window.close()">返回</button></div>';
+    return;
+  }
+  try {
+    const info = await api('/api/user/info');
+    if (info.user.role !== 'admin') { document.body.innerHTML = '<div style="text-align:center;padding:60px"><h2>权限不足</h2><p style="color:var(--text2)">仅管理员可访问</p></div>'; return; }
+    loadStats();
+  } catch(e) { document.body.innerHTML = '<div style="text-align:center;padding:60px"><h2>认证失败</h2><p style="color:var(--red)">' + (e.message||'请重新登录') + '</p></div>'; }
+})();
+</script>
+</body>
+</html>
